@@ -9,7 +9,6 @@ import '../../../domain/expert_system/fc_models.dart';
 import '../../../models/respondent_fc_candidate.dart';
 import '../../../repositories/academic_data_repository.dart';
 import '../../../repositories/analysis_history_repository.dart';
-import '../../../repositories/knowledge_base_repository.dart';
 import '../../../services/auth_service.dart';
 import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/status_badge.dart';
@@ -34,21 +33,61 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
     final candidatesAsync = ref.watch(candidatesProvider);
-    final kbAsync = ref.watch(knowledgeBaseProvider);
     final historyAsync = ref.watch(analysisHistoryProvider);
     final profileAsync = ref.watch(currentProfileProvider);
 
     return Scaffold(
       appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+        titleSpacing: 16,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(AppConstants.appName),
-            Text(
-              profileAsync.value != null
-                  ? '${profileAsync.value!.fullName} (${profileAsync.value!.role.dbValue})'
-                  : AppConstants.appSubtitle,
-              style: const TextStyle(fontSize: 12, color: Colors.white70),
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.18),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.28),
+                ),
+              ),
+              child: const Icon(
+                Icons.psychology_alt_rounded,
+                size: 20,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                RichText(
+                  text: const TextSpan(
+                    style: TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
+                      color: Colors.white,
+                    ),
+                    children: [
+                      TextSpan(text: 'Akademik'),
+                      TextSpan(
+                        text: 'FC',
+                        style: TextStyle(color: AppTheme.amberHighlight),
+                      ),
+                    ],
+                  ),
+                ),
+                const Text(
+                  AppConstants.appSubtitle,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -76,9 +115,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             icon: const Icon(Icons.history),
           ),
           IconButton(
-            tooltip: isDark ? 'Mode Terang' : 'Mode Gelap',
+            tooltip: isDark ? 'Mode Terang (Day)' : 'Mode Gelap (Night)',
             onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
-            icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            ),
           ),
           IconButton(
             tooltip: 'Keluar',
@@ -91,7 +132,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
-          ref.invalidate(knowledgeBaseProvider);
           ref.invalidate(candidatesProvider);
           ref.invalidate(analysisHistoryProvider);
         },
@@ -127,41 +167,51 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             final eligibleCount = candidates.where((c) => c.isEligible).length;
             final incompleteCount = candidates.length - eligibleCount;
             final historyCount = historyAsync.value?.length ?? 0;
-            final isSim = kbAsync.value?.isSimulationMode ?? true;
 
             return ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                if (isSim)
-                  Container(
+                if (profileAsync.value != null)
+                  Card(
                     margin: const EdgeInsets.only(bottom: 12),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppTheme.secondaryColor.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppTheme.secondaryColor.withValues(alpha: 0.35),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.science_outlined,
-                          color: AppTheme.secondaryColor,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Text(
-                            'Model Simulasi (${kbAsync.value?.version ?? "v1.0-sim"}) — Belum Divalidasi Pakar',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              fontWeight: FontWeight.w600,
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 22,
+                            backgroundColor:
+                                AppTheme.primaryColor.withValues(alpha: 0.12),
+                            child: const Icon(
+                              Icons.person_outline,
+                              color: AppTheme.primaryColor,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  profileAsync.value!.fullName,
+                                  style: theme.textTheme.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                                const SizedBox(height: 2),
+                                StatusBadge(
+                                  label: profileAsync.value!.role.dbValue
+                                      .toUpperCase(),
+                                  icon: profileAsync.value!.isAdmin
+                                      ? Icons.verified_user_outlined
+                                      : Icons.assignment_ind_outlined,
+                                  color: AppTheme.primaryColor,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 GridView.count(

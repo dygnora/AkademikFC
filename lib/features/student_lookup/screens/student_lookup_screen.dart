@@ -145,12 +145,6 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                             ),
                           ],
                         ),
-                        const SizedBox(height: 14),
-                        const StatusBadge(
-                          label: 'Model Simulasi • Belum Divalidasi Pakar',
-                          color: AppTheme.secondaryColor,
-                          icon: Icons.science_outlined,
-                        ),
                         const SizedBox(height: 16),
                         TextField(
                           controller: _nimController,

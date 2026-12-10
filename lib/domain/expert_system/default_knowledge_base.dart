@@ -8,10 +8,10 @@ class DefaultKnowledgeBase {
   const DefaultKnowledgeBase._();
 
   static const KnowledgeBase simulationDraft = KnowledgeBase(
-    version: 'v1.0-sim',
-    isSimulationMode: true,
+    version: 'v1.0',
+    isSimulationMode: false,
     validationNote:
-        'DRAFT / SIMULATION ONLY — Aturan dan ambang batas belum divalidasi oleh Dosen PA / Pakar.',
+        'Basis pengetahuan Forward Chaining aktif untuk rekomendasi pendampingan akademik.',
     facts: [
       Fact(
         code: 'IPK_PERLU_PERHATIAN',
