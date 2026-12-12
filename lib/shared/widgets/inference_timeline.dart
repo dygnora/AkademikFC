@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formatters.dart';
+import '../../domain/expert_system/default_knowledge_base.dart';
 import '../../domain/expert_system/fc_models.dart';
 
 /// Vertical step-by-step Forward Chaining reasoning timeline preserving full
@@ -14,6 +16,12 @@ class InferenceTimeline extends StatelessWidget {
 
   final ForwardChainingResult result;
   final KnowledgeBase? knowledgeBase;
+
+  String _factLabel(String code) {
+    final fact = knowledgeBase?.findFact(code) ??
+        DefaultKnowledgeBase.guidedConsultationV2.findFact(code);
+    return fact?.name ?? AppFormatters.humanizeCode(code);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -37,7 +45,7 @@ class InferenceTimeline extends StatelessWidget {
               Chip(
                 visualDensity: VisualDensity.compact,
                 label: Text(
-                  code,
+                  _factLabel(code),
                   style: const TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -63,6 +71,7 @@ class InferenceTimeline extends StatelessWidget {
           for (var i = 0; i < result.iterations.length; i++)
             _TimelineStep(
               step: result.iterations[i],
+              factLabel: _factLabel,
               isLast: i == result.iterations.length - 1,
             ),
         const SizedBox(height: 10),
@@ -85,7 +94,7 @@ class InferenceTimeline extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                result.finalWorkingMemory.join(', '),
+                result.finalWorkingMemory.map(_factLabel).join(' • '),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -101,10 +110,12 @@ class InferenceTimeline extends StatelessWidget {
 class _TimelineStep extends StatelessWidget {
   const _TimelineStep({
     required this.step,
+    required this.factLabel,
     required this.isLast,
   });
 
   final InferenceIteration step;
+  final String Function(String code) factLabel;
   final bool isLast;
 
   @override
@@ -162,11 +173,11 @@ class _TimelineStep extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'IF: ${step.matchedConditions.join(" AND ")}',
+                    'IF: ${step.matchedConditions.map(factLabel).join(" DAN ")}',
                     style: theme.textTheme.bodySmall,
                   ),
                   Text(
-                    'THEN: ${step.producedFacts.isEmpty ? "(fakta sudah ada di Working Memory)" : step.producedFacts.join(", ")}',
+                    'THEN: ${step.producedFacts.isEmpty ? "(fakta sudah ada di Working Memory)" : step.producedFacts.map(factLabel).join(", ")}',
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: AppTheme.secondaryColor,
                       fontWeight: FontWeight.w600,

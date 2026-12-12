@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/formatters.dart';
 import '../../../domain/expert_system/fact_threshold_config.dart';
 import '../../../domain/expert_system/fc_models.dart';
 import '../../../repositories/knowledge_base_repository.dart';
@@ -118,7 +119,7 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                             margin: const EdgeInsets.only(bottom: 8),
                             child: ListTile(
                               title: Text(
-                                '${fact.code} — ${fact.name}',
+                                fact.name,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   fontSize: 13,
@@ -152,33 +153,11 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        '${rule.code}: ${rule.name}',
-                                        style:
-                                            theme.textTheme.titleSmall?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                    StatusBadge(
-                                      label: rule.validationStatus,
-                                      color: rule.validationStatus ==
-                                              'VALIDATED'
-                                          ? const Color(0xFF15803D)
-                                          : AppTheme.secondaryColor,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    StatusBadge(
-                                      label:
-                                          rule.isActive ? 'Aktif' : 'Nonaktif',
-                                      color: rule.isActive
-                                          ? theme.colorScheme.primary
-                                          : Colors.grey,
-                                    ),
-                                  ],
+                                Text(
+                                  '${rule.code}: ${rule.name}',
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
@@ -196,7 +175,8 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                                         (c) => Chip(
                                           visualDensity: VisualDensity.compact,
                                           label: Text(
-                                            c,
+                                            kb.findFact(c)?.name ??
+                                                AppFormatters.humanizeCode(c),
                                             style:
                                                 const TextStyle(fontSize: 11),
                                           ),
@@ -206,7 +186,7 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
-                                  'THEN (Kesimpulan): ${rule.conclusions.join(", ")}',
+                                  'THEN (Kesimpulan): ${rule.conclusions.map((c) => kb.findFact(c)?.name ?? AppFormatters.humanizeCode(c)).join(", ")}',
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: theme.colorScheme.primary,
@@ -247,7 +227,7 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                                   children: [
                                     Expanded(
                                       child: Text(
-                                        '${rec.code} — ${rec.title}',
+                                        rec.title,
                                         style:
                                             theme.textTheme.titleSmall?.copyWith(
                                           fontWeight: FontWeight.bold,
@@ -263,7 +243,7 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Kategori: ${rec.category} • Pemicu: ${rec.triggerFactCode}',
+                                  'Kategori: ${rec.category} • Pemicu: ${kb.findFact(rec.triggerFactCode)?.name ?? AppFormatters.humanizeCode(rec.triggerFactCode)}',
                                   style: theme.textTheme.bodySmall?.copyWith(
                                     color: theme.colorScheme.onSurfaceVariant,
                                   ),
