@@ -160,43 +160,107 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                                   ),
                                 ),
                                 const SizedBox(height: 8),
-                                Text(
-                                  'IF (Kondisi):',
-                                  style: theme.textTheme.labelSmall?.copyWith(
-                                    fontWeight: FontWeight.bold,
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.all(12),
+                                  decoration: BoxDecoration(
+                                    color: theme
+                                        .colorScheme.surfaceContainerHighest
+                                        .withValues(alpha: 0.4),
+                                    borderRadius: BorderRadius.circular(10),
+                                    border: Border(
+                                      left: BorderSide(
+                                        color: theme.colorScheme.primary,
+                                        width: 3,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Wrap(
-                                  spacing: 6,
-                                  runSpacing: 4,
-                                  children: rule.conditions
-                                      .map(
-                                        (c) => Chip(
-                                          visualDensity: VisualDensity.compact,
-                                          label: Text(
-                                            kb.findFact(c)?.name ??
-                                                AppFormatters.humanizeCode(c),
-                                            style:
-                                                const TextStyle(fontSize: 11),
-                                          ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text.rich(
+                                        TextSpan(
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(height: 1.45),
+                                          children: [
+                                            TextSpan(
+                                              text: 'IF ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                color:
+                                                    theme.colorScheme.primary,
+                                              ),
+                                            ),
+                                            for (var i = 0;
+                                                i < rule.conditions.length;
+                                                i++) ...[
+                                              if (i > 0)
+                                                const TextSpan(
+                                                  text: ' AND ',
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w800,
+                                                    color:
+                                                        AppTheme.secondaryColor,
+                                                  ),
+                                                ),
+                                              TextSpan(
+                                                text: kb
+                                                        .findFact(
+                                                          rule.conditions[i],
+                                                        )
+                                                        ?.name ??
+                                                    AppFormatters.humanizeCode(
+                                                      rule.conditions[i],
+                                                    ),
+                                                style: const TextStyle(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                      )
-                                      .toList(),
-                                ),
-                                const SizedBox(height: 6),
-                                Text(
-                                  'THEN (Kesimpulan): ${rule.conclusions.map((c) => kb.findFact(c)?.name ?? AppFormatters.humanizeCode(c)).join(", ")}',
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: theme.colorScheme.primary,
-                                    fontWeight: FontWeight.w600,
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Text.rich(
+                                        TextSpan(
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(height: 1.45),
+                                          children: [
+                                            const TextSpan(
+                                              text: 'THEN ',
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                color: Color(0xFF15803D),
+                                              ),
+                                            ),
+                                            TextSpan(
+                                              text: rule.conclusions
+                                                  .map(
+                                                    (c) =>
+                                                        kb.findFact(c)?.name ??
+                                                        AppFormatters
+                                                            .humanizeCode(c),
+                                                  )
+                                                  .join(', '),
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w600,
+                                                color:
+                                                    theme.colorScheme.primary,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                const SizedBox(height: 4),
+                                const SizedBox(height: 8),
                                 Text(
                                   rule.description,
-                                  style: theme.textTheme.bodySmall,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
                                 ),
                               ],
                             ),
@@ -236,8 +300,16 @@ class KnowledgeBaseScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     StatusBadge(
-                                      label: 'Urutan ${rec.priorityOrder}',
-                                      color: AppTheme.secondaryColor,
+                                      label: rec.priorityOrder <= 25
+                                          ? 'Intervensi Intensif'
+                                          : rec.priorityOrder <= 55
+                                              ? 'Pendampingan Terarah'
+                                              : 'Preventif / Pengayaan',
+                                      color: rec.priorityOrder <= 25
+                                          ? theme.colorScheme.primary
+                                          : rec.priorityOrder <= 55
+                                              ? AppTheme.secondaryColor
+                                              : const Color(0xFF15803D),
                                     ),
                                   ],
                                 ),

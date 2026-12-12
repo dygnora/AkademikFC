@@ -172,15 +172,56 @@ class _TimelineStep extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
-                    'IF: ${step.matchedConditions.map(factLabel).join(" DAN ")}',
-                    style: theme.textTheme.bodySmall,
+                  Text.rich(
+                    TextSpan(
+                      style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+                      children: [
+                        TextSpan(
+                          text: 'IF ',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        for (var i = 0;
+                            i < step.matchedConditions.length;
+                            i++) ...[
+                          if (i > 0)
+                            const TextSpan(
+                              text: ' AND ',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.secondaryColor,
+                              ),
+                            ),
+                          TextSpan(
+                            text: factLabel(step.matchedConditions[i]),
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
-                  Text(
-                    'THEN: ${step.producedFacts.isEmpty ? "(fakta sudah ada di Working Memory)" : step.producedFacts.map(factLabel).join(", ")}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: AppTheme.secondaryColor,
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(height: 3),
+                  Text.rich(
+                    TextSpan(
+                      style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
+                      children: [
+                        const TextSpan(
+                          text: 'THEN ',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
+                        TextSpan(
+                          text: step.producedFacts.isEmpty
+                              ? '(fakta sudah ada di Working Memory)'
+                              : step.producedFacts.map(factLabel).join(', '),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
