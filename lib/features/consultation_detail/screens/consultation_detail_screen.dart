@@ -14,6 +14,7 @@ import '../../../shared/widgets/inference_timeline.dart';
 import '../../../shared/widgets/recommendation_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/student_profile_header.dart';
+import '../../guided_consultation/screens/guided_consultation_screen.dart';
 
 class ConsultationDetailScreen extends ConsumerWidget {
   const ConsultationDetailScreen({
@@ -249,6 +250,22 @@ class ConsultationDetailScreen extends ConsumerWidget {
             children: [
               // Seksi 1 — Profil Mahasiswa
               StudentProfileHeader(candidate: candidate),
+              if (candidate.isEligible) ...[
+                const SizedBox(height: 10),
+                FilledButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => GuidedConsultationScreen(
+                          candidate: candidate,
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.forum_outlined),
+                  label: const Text('Mulai Konsultasi Terpandu'),
+                ),
+              ],
               const SizedBox(height: 12),
 
               // Seksi 2 — Ringkasan Indikator Akademik

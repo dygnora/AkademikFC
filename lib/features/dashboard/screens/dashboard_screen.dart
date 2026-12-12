@@ -12,6 +12,7 @@ import '../../../shared/widgets/empty_state_view.dart';
 import '../../../shared/widgets/mentoring_distribution_bar.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../consultation_detail/screens/consultation_detail_screen.dart';
+import '../../guided_consultation/screens/guided_consultation_screen.dart';
 
 enum _CandidateFilter {
   all('Semua'),
@@ -377,6 +378,18 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                                 ),
                               );
                             },
+                            onStartConsultation: candidate.isEligible
+                                ? () {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute<void>(
+                                        builder: (_) =>
+                                            GuidedConsultationScreen(
+                                          candidate: candidate,
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                : null,
                           );
                         },
                       ),
@@ -449,11 +462,13 @@ class _CandidateCard extends StatelessWidget {
     required this.candidate,
     required this.latestConsultation,
     required this.onTap,
+    this.onStartConsultation,
   });
 
   final RespondentFcCandidate candidate;
   final ConsultationRecord? latestConsultation;
   final VoidCallback onTap;
+  final VoidCallback? onStartConsultation;
 
   @override
   Widget build(BuildContext context) {
@@ -542,21 +557,33 @@ class _CandidateCard extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 4,
+              Row(
                 children: [
-                  StatusBadge(
-                    label: latestConsultation == null
-                        ? 'PA: Belum Ditindaklanjuti'
-                        : 'PA: ${latestConsultation!.followUpStatus.label}',
-                    color: latestConsultation == null
-                        ? theme.colorScheme.onSurfaceVariant
-                        : theme.colorScheme.primary,
-                    icon: latestConsultation == null
-                        ? Icons.schedule_outlined
-                        : Icons.handshake_outlined,
+                  Expanded(
+                    child: Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      children: [
+                        StatusBadge(
+                          label: latestConsultation == null
+                              ? 'PA: Belum Ditindaklanjuti'
+                              : 'PA: ${latestConsultation!.followUpStatus.label}',
+                          color: latestConsultation == null
+                              ? theme.colorScheme.onSurfaceVariant
+                              : theme.colorScheme.primary,
+                          icon: latestConsultation == null
+                              ? Icons.schedule_outlined
+                              : Icons.handshake_outlined,
+                        ),
+                      ],
+                    ),
                   ),
+                  if (onStartConsultation != null)
+                    TextButton.icon(
+                      onPressed: onStartConsultation,
+                      icon: const Icon(Icons.forum_outlined, size: 16),
+                      label: const Text('Mulai Konsultasi'),
+                    ),
                 ],
               ),
             ],

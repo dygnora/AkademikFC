@@ -411,4 +411,249 @@ class DefaultKnowledgeBase {
       ),
     ],
   );
+
+  /// Expanded Knowledge Base (`v2.0-guided`) for Guided Expert Consultation.
+  /// Preserves all 16 rules (`R01`–`R16`) and 6 recommendations from `v1.0`
+  /// while adding consultation facts, rules (`R17`–`R21`), and recommendations.
+  static final KnowledgeBase guidedConsultationV2 = KnowledgeBase(
+    version: 'v2.0-guided',
+    isSimulationMode: false,
+    validationNote:
+        'Basis pengetahuan Forward Chaining v2.0-guided untuk Konsultasi Akademik Terpandu (mempertahankan penuh aturan R01–R16).',
+    facts: [
+      ...simulationDraft.facts,
+      const Fact(
+        code: 'KONSULTASI_KENDALA_BEBAN_SKS',
+        name: 'Kendala Beban SKS / Kesulitan Mata Kuliah',
+        description:
+            'Mahasiswa menyampaikan beban SKS atau tingkat kesulitan mata kuliah menjadi kendala utama.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_BEBAN_SKS_TERKENDALI',
+        name: 'Beban SKS Terkendali',
+        description: 'Beban SKS dan mata kuliah berjalan dinilai terkendali.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_BELUM_ADA_RENCANA_STUDI',
+        name: 'Belum Ada Rencana Perbaikan Studi',
+        description:
+            'Mahasiswa belum memiliki rencana perbaikan nilai atau strategi penyelesaian mata kuliah prioritas.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_SUDAH_ADA_RENCANA_STUDI',
+        name: 'Sudah Ada Rencana Studi',
+        description: 'Mahasiswa sudah memiliki rencana studi semester berjalan.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_KENDALA_PRAKTIS_KEHADIRAN',
+        name: 'Terdapat Kendala Praktis Kehadiran',
+        description:
+            'Terdapat kendala praktis seperti bentrok jadwal, pekerjaan, atau transportasi.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_TANPA_KENDALA_PRAKTIS',
+        name: 'Tanpa Kendala Praktis Kehadiran',
+        description: 'Tidak ditemukan kendala praktis terkait kehadiran.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_BERSEDIA_PENDAMPINGAN',
+        name: 'Bersedia Pendampingan Terjadwal',
+        description:
+            'Mahasiswa bersedia mengikuti pendampingan akademik terjadwal atau asistensi.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_PERLU_PENYESUAIAN_JADWAL',
+        name: 'Perlu Penyesuaian Jadwal Bimbingan',
+        description:
+            'Mahasiswa memerlukan penyesuaian jadwal sebelum mengikuti pendampingan rutin.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_MINAT_PENGAYAAN',
+        name: 'Berminat Program Pengayaan Akademik',
+        description:
+            'Mahasiswa tertarik mengikuti kegiatan pengayaan seperti asisten praktikum, riset, atau lomba.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'KONSULTASI_FOKUS_STUDI_RUTIN',
+        name: 'Fokus Mempertahankan Studi Rutin',
+        description: 'Mahasiswa memilih fokus pada perkuliahan rutin.',
+        type: FactType.initial,
+        sourceVariable: 'consultation',
+      ),
+      const Fact(
+        code: 'GOAL_PENYESUAIAN_BEBAN_SKS',
+        name: 'Goal: Peninjauan & Penyesuaian Beban SKS',
+        description: 'Rekomendasi peninjauan beban SKS bersama Dosen PA.',
+        type: FactType.goal,
+      ),
+      const Fact(
+        code: 'GOAL_PENYUSUNAN_RENCANA_STUDI',
+        name: 'Goal: Penyusunan Rencana Perbaikan Studi',
+        description: 'Rekomendasi penyusunan rencana studi terstruktur.',
+        type: FactType.goal,
+      ),
+      const Fact(
+        code: 'GOAL_KOORDINASI_KENDALA_KEHADIRAN',
+        name: 'Goal: Koordinasi Solusi Jadwal & Kehadiran',
+        description: 'Rekomendasi koordinasi solusi kendala praktis kehadiran.',
+        type: FactType.goal,
+      ),
+      const Fact(
+        code: 'GOAL_PENDAMPINGAN_TERJADWAL',
+        name: 'Goal: Program Pendampingan Terjadwal',
+        description:
+            'Rekomendasi jadwal pendampingan/asistensi akademik berkala.',
+        type: FactType.goal,
+      ),
+      const Fact(
+        code: 'GOAL_PENGAYAAN_AKADEMIK',
+        name: 'Goal: Program Pengayaan Akademik',
+        description: 'Rekomendasi pengarahan ke program pengayaan akademik.',
+        type: FactType.goal,
+      ),
+    ],
+    rules: [
+      ...simulationDraft.rules,
+      const ExpertRule(
+        code: 'R17',
+        name: 'Rekomendasi Penyesuaian Beban SKS',
+        description:
+            'Jika IPK perlu perhatian dan beban SKS menjadi kendala utama dalam konsultasi, rekomendasikan peninjauan beban SKS.',
+        conditions: ['IPK_PERLU_PERHATIAN', 'KONSULTASI_KENDALA_BEBAN_SKS'],
+        conclusions: ['GOAL_PENYESUAIAN_BEBAN_SKS'],
+        priorityOrder: 170,
+      ),
+      const ExpertRule(
+        code: 'R18',
+        name: 'Rekomendasi Penyusunan Rencana Studi',
+        description:
+            'Jika IPK perlu perhatian dan mahasiswa belum memiliki rencana perbaikan studi, rekomendasikan penyusunan rencana studi.',
+        conditions: [
+          'IPK_PERLU_PERHATIAN',
+          'KONSULTASI_BELUM_ADA_RENCANA_STUDI',
+        ],
+        conclusions: ['GOAL_PENYUSUNAN_RENCANA_STUDI'],
+        priorityOrder: 180,
+      ),
+      const ExpertRule(
+        code: 'R19',
+        name: 'Rekomendasi Koordinasi Kendala Kehadiran',
+        description:
+            'Jika kehadiran di bawah standar dan terdapat kendala praktis, rekomendasikan koordinasi solusi jadwal/kehadiran.',
+        conditions: [
+          'KEHADIRAN_DI_BAWAH_STANDAR',
+          'KONSULTASI_KENDALA_PRAKTIS_KEHADIRAN',
+        ],
+        conclusions: ['GOAL_KOORDINASI_KENDALA_KEHADIRAN'],
+        priorityOrder: 190,
+      ),
+      const ExpertRule(
+        code: 'R20',
+        name: 'Rekomendasi Program Pendampingan Terjadwal',
+        description:
+            'Jika ada indikasi dukungan self-efficacy dan mahasiswa bersedia mengikuti pendampingan terjadwal, jadwalkan asistensi/bimbingan.',
+        conditions: [
+          'INDIKASI_DUKUNGAN_SELF_EFFICACY',
+          'KONSULTASI_BERSEDIA_PENDAMPINGAN',
+        ],
+        conclusions: ['GOAL_PENDAMPINGAN_TERJADWAL'],
+        priorityOrder: 200,
+      ),
+      const ExpertRule(
+        code: 'R21',
+        name: 'Rekomendasi Program Pengayaan Akademik',
+        description:
+            'Jika kondisi akademik baik dan mahasiswa berminat pengayaan, arahkan ke program pengayaan akademik.',
+        conditions: ['INDIKASI_KONDISI_BAIK', 'KONSULTASI_MINAT_PENGAYAAN'],
+        conclusions: ['GOAL_PENGAYAAN_AKADEMIK'],
+        priorityOrder: 210,
+      ),
+    ],
+    recommendations: [
+      ...simulationDraft.recommendations,
+      const Recommendation(
+        code: 'REC_PENYESUAIAN_BEBAN_SKS',
+        title: 'Peninjauan & Penyesuaian Beban SKS',
+        category: 'Perencanaan SKS',
+        description:
+            'Hasil konsultasi menunjukkan beban SKS atau tingkat kesulitan mata kuliah menjadi kendala pada IPK yang perlu perhatian.',
+        actionSteps: [
+          'Evaluasi jumlah SKS yang diambil dan identifikasi mata kuliah dengan tingkat kesulitan tinggi.',
+          'Pertimbangkan penyesuaian atau pengurangan beban SKS pada KRS semester berikutnya.',
+        ],
+        triggerFactCode: 'GOAL_PENYESUAIAN_BEBAN_SKS',
+        priorityOrder: 25,
+      ),
+      const Recommendation(
+        code: 'REC_PENYUSUNAN_RENCANA_STUDI',
+        title: 'Penyusunan Rencana Perbaikan Studi Terstruktur',
+        category: 'Rencana Studi',
+        description:
+            'Mahasiswa belum memiliki rencana perbaikan studi yang jelas untuk mengejar capaian IPK.',
+        actionSteps: [
+          'Susun daftar mata kuliah prioritas yang perlu diulang atau diperkuat bersama Dosen PA.',
+          'Tetapkan target evaluasi bertahap sebelum UTS dan UAS.',
+        ],
+        triggerFactCode: 'GOAL_PENYUSUNAN_RENCANA_STUDI',
+        priorityOrder: 28,
+      ),
+      const Recommendation(
+        code: 'REC_KOORDINASI_KENDALA_KEHADIRAN',
+        title: 'Koordinasi Solusi Jadwal & Kehadiran',
+        category: 'Koordinasi Kehadiran',
+        description:
+            'Kehadiran di bawah 75% disertai kendala praktis yang teridentifikasi saat sesi konsultasi.',
+        actionSteps: [
+          'Petakan solusi teknis terkait bentrok jadwal, pekerjaan, atau akses perkuliahan.',
+          'Koordinasikan komunikasi dengan dosen pengampu mata kuliah terkait aturan kehadiran.',
+        ],
+        triggerFactCode: 'GOAL_KOORDINASI_KENDALA_KEHADIRAN',
+        priorityOrder: 35,
+      ),
+      const Recommendation(
+        code: 'REC_PENDAMPINGAN_TERJADWAL',
+        title: 'Program Pendampingan & Asistensi Terjadwal',
+        category: 'Pendampingan Terjadwal',
+        description:
+            'Mahasiswa memerlukan penguatan Self-Efficacy dan menyatakan bersedia mengikuti pendampingan terjadwal.',
+        actionSteps: [
+          'Tetapkan jadwal bimbingan rutin berkala bersama Dosen PA atau klinik belajar.',
+          'Gunakan target tugas mingguan yang terukur untuk membangun kepercayaan diri bertahap.',
+        ],
+        triggerFactCode: 'GOAL_PENDAMPINGAN_TERJADWAL',
+        priorityOrder: 52,
+      ),
+      const Recommendation(
+        code: 'REC_PENGAYAAN_AKADEMIK',
+        title: 'Pengarahan Program Pengayaan Akademik',
+        category: 'Pengayaan Potensi',
+        description:
+            'Kondisi akademik mahasiswa baik dan menunjukkan minat pada program pengayaan.',
+        actionSteps: [
+          'Rekomendasikan peluang asisten praktikum, keterlibatan riset dosen, atau kompetisi ilmiah.',
+          'Pantau keseimbangan antara kegiatan pengayaan dan studi utama.',
+        ],
+        triggerFactCode: 'GOAL_PENGAYAAN_AKADEMIK',
+        priorityOrder: 65,
+      ),
+    ],
+  );
 }

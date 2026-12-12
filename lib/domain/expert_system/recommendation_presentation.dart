@@ -169,6 +169,56 @@ class RecommendationPresentationHelper {
             'Pertimbangkan peluang pengayaan seperti asisten praktikum, riset dosen, atau kegiatan akademik.',
           ],
         );
+      case 'REC_PENYESUAIAN_BEBAN_SKS':
+        return RecommendationGuidance(
+          whyAppears:
+              'Muncul karena IPK perlu perhatian (< 2,75) dan dalam konsultasi teridentifikasi bahwa beban SKS atau kesulitan mata kuliah menjadi kendala utama.',
+          advisorSteps: rec.actionSteps,
+          studentSteps: const [
+            'Catat mata kuliah yang terasa paling berat beserta bobot SKS-nya sebelum pengisian KRS.',
+            'Diskusikan prioritas pengambilan SKS semester depan bersama Dosen PA.',
+          ],
+        );
+      case 'REC_PENYUSUNAN_RENCANA_STUDI':
+        return RecommendationGuidance(
+          whyAppears:
+              'Muncul karena IPK perlu perhatian (< 2,75) dan mahasiswa belum memiliki rencana perbaikan studi yang terstruktur.',
+          advisorSteps: rec.actionSteps,
+          studentSteps: const [
+            'Buat daftar mata kuliah prioritas dan jadwal belajar mingguan sederhana.',
+            'Bawa rancangan target studi tersebut pada pertemuan berikutnya dengan Dosen PA.',
+          ],
+        );
+      case 'REC_KOORDINASI_KENDALA_KEHADIRAN':
+        return RecommendationGuidance(
+          whyAppears:
+              'Muncul karena kehadiran di bawah standar 75% disertai kendala praktis yang teridentifikasi saat konsultasi.',
+          advisorSteps: rec.actionSteps,
+          studentSteps: const [
+            'Sampaikan kendala jadwal/praktis secara terbuka kepada dosen pengampu lebih awal.',
+            'Susun penyesuaian jadwal aktivitas harian agar kehadiran perkuliahan terjaga.',
+          ],
+        );
+      case 'REC_PENDAMPINGAN_TERJADWAL':
+        return RecommendationGuidance(
+          whyAppears:
+              'Muncul karena skor Self-Efficacy berada di bawah titik tengah (< 2,50) dan mahasiswa menyatakan bersedia mengikuti pendampingan terjadwal.',
+          advisorSteps: rec.actionSteps,
+          studentSteps: const [
+            'Ikuti jadwal sesi bimbingan atau asistensi yang telah disepakati secara konsisten.',
+            'Laporkan perkembangan tugas secara bertahap kepada Dosen PA.',
+          ],
+        );
+      case 'REC_PENGAYAAN_AKADEMIK':
+        return RecommendationGuidance(
+          whyAppears:
+              'Muncul karena kondisi akademik mahasiswa baik dan mahasiswa berminat mengikuti program pengayaan.',
+          advisorSteps: rec.actionSteps,
+          studentSteps: const [
+            'Siapkan portofolio atau minat bidang studi untuk didiskusikan dengan Dosen PA.',
+            'Pastikan kegiatan pengayaan tetap seimbang dengan kewajiban kuliah utama.',
+          ],
+        );
       default:
         return RecommendationGuidance(
           whyAppears: rec.description,
