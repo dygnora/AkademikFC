@@ -28,6 +28,8 @@ class ConsultationRecord {
     required this.consultationDate,
     required this.notes,
     required this.followUpStatus,
+    this.agreedActions = '',
+    this.nextConsultationDate,
   });
 
   final String id;
@@ -39,6 +41,8 @@ class ConsultationRecord {
   final DateTime consultationDate;
   final String notes;
   final ConsultationFollowUpStatus followUpStatus;
+  final String agreedActions;
+  final DateTime? nextConsultationDate;
 
   Map<String, dynamic> toJson() {
     return {
@@ -51,10 +55,13 @@ class ConsultationRecord {
       'consultation_date': consultationDate.toIso8601String(),
       'notes': notes,
       'follow_up_status': followUpStatus.dbValue,
+      'agreed_actions': agreedActions,
+      'next_consultation_date': nextConsultationDate?.toIso8601String(),
     };
   }
 
   factory ConsultationRecord.fromJson(Map<String, dynamic> json) {
+    final nextDateRaw = json['next_consultation_date'] as String?;
     return ConsultationRecord(
       id: json['id'] as String,
       analysisId: json['analysis_id'] as String?,
@@ -67,6 +74,9 @@ class ConsultationRecord {
       followUpStatus: ConsultationFollowUpStatus.fromDb(
         json['follow_up_status'] as String? ?? 'SCHEDULED',
       ),
+      agreedActions: json['agreed_actions'] as String? ?? '',
+      nextConsultationDate:
+          nextDateRaw != null ? DateTime.tryParse(nextDateRaw) : null,
     );
   }
 }

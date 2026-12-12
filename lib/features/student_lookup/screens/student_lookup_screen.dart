@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/constants/app_constants.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_provider.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../domain/expert_system/fc_models.dart';
+import '../../../domain/expert_system/recommendation_presentation.dart';
 import '../../../models/respondent_fc_candidate.dart';
 import '../../../repositories/academic_data_repository.dart';
 import '../../../repositories/knowledge_base_repository.dart';
+import '../../../shared/widgets/recommendation_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../auth/screens/login_screen.dart';
 
@@ -41,6 +42,12 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
       });
       return;
     }
+    if (nim.length < 5) {
+      setState(() {
+        _errorMessage = 'Format NIM terlalu pendek. Periksa kembali NIM Anda.';
+      });
+      return;
+    }
 
     FocusScope.of(context).unfocus();
     setState(() {
@@ -60,12 +67,12 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
         _isLoading = false;
         _candidate = result;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage =
-            'Gagal mengambil data mahasiswa. Pastikan RPC lookup_student_fc_by_nim sudah aktif.';
+            'Gagal mengambil data layanan akademik. Periksa koneksi internet Anda atau coba lagi nanti.';
       });
     }
   }
@@ -77,12 +84,48 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(AppConstants.appName),
+        titleSpacing: 16,
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.16),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.school_rounded,
+                size: 18,
+                color: AppTheme.amberHighlight,
+              ),
+            ),
+            const SizedBox(width: 10),
+            RichText(
+              text: const TextSpan(
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
+                children: [
+                  TextSpan(text: 'Akademik'),
+                  TextSpan(
+                    text: 'FC',
+                    style: TextStyle(color: AppTheme.amberHighlight),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: isDark ? 'Mode Terang' : 'Mode Gelap',
             onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
-            icon: Icon(isDark ? Icons.light_mode : Icons.dark_mode),
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+            ),
           ),
           TextButton.icon(
             onPressed: () {
@@ -92,7 +135,7 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                 ),
               );
             },
-            icon: const Icon(Icons.login, color: Colors.white),
+            icon: const Icon(Icons.login_rounded, color: Colors.white),
             label: const Text(
               'Dosen PA',
               style: TextStyle(color: Colors.white),
@@ -114,47 +157,43 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            CircleAvatar(
-                              backgroundColor: AppTheme.primaryColor
-                                  .withValues(alpha: 0.12),
-                              child: const Icon(
-                                Icons.school_outlined,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Cek Rekomendasi Pendampingan Akademik',
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(fontWeight: FontWeight.bold),
-                                  ),
-                                  Text(
-                                    AppConstants.appSubtitle,
-                                    style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
+                        Text(
+                          'Layanan Rekomendasi Pendampingan Akademik',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          'Masukkan NIM Anda untuk melihat ringkasan kondisi akademik dan jenis pendampingan yang disarankan bersama Dosen Pembimbing Akademik (PA).',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         const SizedBox(height: 16),
                         TextField(
                           controller: _nimController,
                           textInputAction: TextInputAction.search,
                           onSubmitted: (_) => _lookup(),
-                          decoration: const InputDecoration(
+                          decoration: InputDecoration(
                             labelText: 'Nomor Induk Mahasiswa (NIM)',
                             hintText: 'Contoh: 1124160250',
-                            prefixIcon: Icon(Icons.badge_outlined),
+                            prefixIcon: const Icon(Icons.badge_outlined),
+                            suffixIcon: _nimController.text.isNotEmpty
+                                ? IconButton(
+                                    onPressed: () {
+                                      _nimController.clear();
+                                      setState(() {
+                                        _errorMessage = null;
+                                        _hasSearched = false;
+                                        _candidate = null;
+                                      });
+                                    },
+                                    icon: const Icon(Icons.clear),
+                                  )
+                                : null,
                           ),
+                          onChanged: (_) => setState(() {}),
                         ),
                         const SizedBox(height: 12),
                         SizedBox(
@@ -170,8 +209,12 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                                       color: Colors.white,
                                     ),
                                   )
-                                : const Icon(Icons.search),
-                            label: const Text('Cek Rekomendasi'),
+                                : const Icon(Icons.search_rounded),
+                            label: Text(
+                              _isLoading
+                                  ? 'Memeriksa Data...'
+                                  : 'Lihat Rekomendasi Pendampingan',
+                            ),
                           ),
                         ),
                       ],
@@ -183,9 +226,20 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                   Card(
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Text(
-                        _errorMessage!,
-                        style: TextStyle(color: theme.colorScheme.error),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.error_outline,
+                            color: theme.colorScheme.error,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              _errorMessage!,
+                              style: TextStyle(color: theme.colorScheme.error),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   )
@@ -198,12 +252,12 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                           Icon(Icons.person_search_outlined, size: 42),
                           SizedBox(height: 8),
                           Text(
-                            'NIM tidak ditemukan',
+                            'Data Mahasiswa Tidak Ditemukan',
                             style: TextStyle(fontWeight: FontWeight.bold),
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Pastikan NIM sudah terdaftar pada data AkademikQ.',
+                            'Pastikan NIM yang Anda masukkan sudah benar dan terdaftar pada sistem.',
                             textAlign: TextAlign.center,
                           ),
                         ],
@@ -242,12 +296,13 @@ class _StudentResultView extends StatelessWidget {
               children: [
                 Text(
                   candidate.fullName,
-                  style: theme.textTheme.titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${candidate.nim} • ${candidate.studyProgramName} (${candidate.cohortYear})',
+                  'NIM ${candidate.nim} • ${candidate.studyProgramName} • Angkatan ${candidate.cohortYear}',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -288,16 +343,16 @@ class _StudentResultView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const StatusBadge(
-                    label: 'Data Belum Lengkap',
+                    label: 'Data Akademik Belum Lengkap',
                     color: AppTheme.secondaryColor,
                     icon: Icons.warning_amber_rounded,
                   ),
                   const SizedBox(height: 10),
                   const Text(
-                    'Rekomendasi Forward Chaining belum dapat dijalankan karena:',
+                    'Rekomendasi pendampingan belum dapat ditampilkan karena masih terdapat data yang belum lengkap:',
                     style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 8),
                   for (final issue in candidate.eligibilityIssues)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
@@ -315,88 +370,71 @@ class _StudentResultView extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   StatusBadge(
-                    label: fc.status.label,
+                    label: fc.status == InferenceStatus.complete
+                        ? 'Rekomendasi Tersedia'
+                        : fc.status.label,
                     color: fc.status == InferenceStatus.complete
-                        ? Colors.green.shade700
+                        ? const Color(0xFF15803D)
                         : AppTheme.secondaryColor,
-                    icon: Icons.check_circle_outline,
+                    icon: fc.status == InferenceStatus.complete
+                        ? Icons.check_circle_outline
+                        : Icons.info_outline,
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Fakta Awal Terdeteksi:',
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final code in fc.initialFacts)
-                        Chip(
-                          label: Text(
-                            code,
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Rekomendasi Pendampingan Akademik:',
-                    style: theme.textTheme.titleSmall
-                        ?.copyWith(fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  if (fc.recommendations.isEmpty)
-                    const Text(
-                      'Belum ada aturan yang cocok untuk kombinasi fakta saat ini. Silakan konsultasikan langsung dengan Dosen PA.',
-                    )
-                  else
-                    for (final rec in fc.recommendations)
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: AppTheme.primaryColor.withValues(alpha: 0.25),
-                          ),
-                          color: AppTheme.primaryColor.withValues(alpha: 0.04),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              rec.recommendation.title,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                                color: AppTheme.primaryColor,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(rec.recommendation.description),
-                            const SizedBox(height: 8),
-                            for (final step in rec.recommendation.actionSteps)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
-                                child: Text(
-                                  '• $step',
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Catatan: Rekomendasi ini merupakan alat bantu keputusan akademik awal, bukan diagnosis psikologis, dan tetap memerlukan diskusi bersama Dosen PA.',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                      fontStyle: FontStyle.italic,
+                    'Ringkasan Kondisi Akademik Anda',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
+                  const SizedBox(height: 8),
+                  for (final bullet
+                      in RecommendationPresentationHelper
+                          .buildPlainConditionBullets(fc))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text('• $bullet', style: theme.textTheme.bodySmall),
+                    ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          if (fc.recommendations.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(18),
+                child: Text(
+                  'Belum ada rekomendasi otomatis yang cocok untuk kondisi saat ini. Silakan jadwalkan diskusi langsung dengan Dosen PA Anda.',
+                ),
+              ),
+            )
+          else ...[
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text(
+                'Rekomendasi Pendampingan Akademik',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            for (var i = 0; i < fc.recommendations.length; i++)
+              RecommendationCard(
+                resolved: fc.recommendations[i],
+                priorityRank: i + 1,
+                isPrimary: i == 0,
+                showAdvisorSteps: false,
+                showRuleTrace: false,
+              ),
+          ],
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text(
+              'Catatan: Informasi ini merupakan panduan awal pendampingan akademik, bukan diagnosis psikologis, dan sebaiknya didiskusikan langsung bersama Dosen PA Anda.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+                fontStyle: FontStyle.italic,
               ),
             ),
           ),

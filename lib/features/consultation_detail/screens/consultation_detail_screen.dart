@@ -3,12 +3,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
+import '../../../domain/expert_system/recommendation_presentation.dart';
 import '../../../models/consultation_record.dart';
 import '../../../models/respondent_fc_candidate.dart';
 import '../../../repositories/analysis_history_repository.dart';
 import '../../../repositories/knowledge_base_repository.dart';
 import '../../../services/auth_service.dart';
+import '../../../shared/widgets/indicator_metric_card.dart';
+import '../../../shared/widgets/inference_timeline.dart';
+import '../../../shared/widgets/recommendation_card.dart';
 import '../../../shared/widgets/status_badge.dart';
+import '../../../shared/widgets/student_profile_header.dart';
 
 class ConsultationDetailScreen extends ConsumerWidget {
   const ConsultationDetailScreen({
@@ -27,7 +32,7 @@ class ConsultationDetailScreen extends ConsumerWidget {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Riwayat analisis ${candidate.fullName} (${item.kbVersion}) tersimpan.',
+          'Snapshot analisis ${candidate.fullName} (${item.kbVersion}) tersimpan.',
         ),
       ),
     );
@@ -37,7 +42,14 @@ class ConsultationDetailScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
   ) async {
+    final profile = ref.read(currentProfileProvider).value;
+    final advisorController = TextEditingController(
+      text: profile?.fullName ?? 'Dosen PA',
+    );
     final notesController = TextEditingController();
+    final agreedActionsController = TextEditingController();
+    var consultationDate = DateTime.now();
+    DateTime? nextConsultationDate;
     var selectedStatus = ConsultationFollowUpStatus.completed;
 
     final saved = await showDialog<bool>(
@@ -50,12 +62,49 @@ class ConsultationDetailScreen extends ConsumerWidget {
               content: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       '${candidate.fullName} (${candidate.nim})',
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     const SizedBox(height: 12),
+                    TextField(
+                      controller: advisorController,
+                      decoration: const InputDecoration(
+                        labelText: 'Nama Dosen PA',
+                        prefixIcon: Icon(Icons.person_outline),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.calendar_today_outlined),
+                      title: const Text('Tanggal Konsultasi'),
+                      subtitle: Text(
+                        AppFormatters.formatDateTime(consultationDate),
+                      ),
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: consultationDate,
+                          firstDate: DateTime(2020),
+                          lastDate: DateTime(2035),
+                        );
+                        if (picked != null) {
+                          setState(() {
+                            consultationDate = DateTime(
+                              picked.year,
+                              picked.month,
+                              picked.day,
+                              consultationDate.hour,
+                              consultationDate.minute,
+                            );
+                          });
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 6),
                     DropdownButtonFormField<ConsultationFollowUpStatus>(
                       initialValue: selectedStatus,
                       decoration: const InputDecoration(
@@ -73,15 +122,57 @@ class ConsultationDetailScreen extends ConsumerWidget {
                         if (v != null) setState(() => selectedStatus = v);
                       },
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: notesController,
-                      maxLines: 4,
+                      maxLines: 3,
                       decoration: const InputDecoration(
-                        labelText: 'Catatan Konsultasi Dosen PA',
+                        labelText: 'Ringkasan Diskusi Konsultasi *',
                         hintText:
-                            'Tuliskan hasil diskusi, kesepakatan belajar, atau rencana tindak lanjut...',
+                            'Tuliskan pokok pembahasan bersama mahasiswa...',
                       ),
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: agreedActionsController,
+                      maxLines: 2,
+                      decoration: const InputDecoration(
+                        labelText: 'Kesepakatan Tindak Lanjut',
+                        hintText:
+                            'Contoh: Mengikuti asistensi & evaluasi UTS bersama PA',
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.event_repeat_outlined),
+                      title: const Text('Jadwal Konsultasi Berikutnya (Opsional)'),
+                      subtitle: Text(
+                        nextConsultationDate == null
+                            ? 'Belum dijadwalkan'
+                            : AppFormatters.formatDateTime(
+                                nextConsultationDate!,
+                              ),
+                      ),
+                      trailing: nextConsultationDate != null
+                          ? IconButton(
+                              onPressed: () =>
+                                  setState(() => nextConsultationDate = null),
+                              icon: const Icon(Icons.clear),
+                            )
+                          : null,
+                      onTap: () async {
+                        final picked = await showDatePicker(
+                          context: context,
+                          initialDate: nextConsultationDate ??
+                              DateTime.now().add(const Duration(days: 14)),
+                          firstDate: DateTime.now(),
+                          lastDate: DateTime(2035),
+                        );
+                        if (picked != null) {
+                          setState(() => nextConsultationDate = picked);
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -106,12 +197,14 @@ class ConsultationDetailScreen extends ConsumerWidget {
     );
 
     if (saved == true) {
-      final profile = ref.read(currentProfileProvider).value;
       await ref.read(analysisHistoryRepositoryProvider).saveConsultation(
             candidate: candidate,
-            advisorName: profile?.fullName ?? 'Dosen PA',
+            advisorName: advisorController.text,
             notes: notesController.text,
             followUpStatus: selectedStatus,
+            consultationDate: consultationDate,
+            agreedActions: agreedActionsController.text,
+            nextConsultationDate: nextConsultationDate,
           );
       ref.invalidate(consultationRecordsProvider);
       if (context.mounted) {
@@ -122,7 +215,10 @@ class ConsultationDetailScreen extends ConsumerWidget {
         );
       }
     }
+
+    advisorController.dispose();
     notesController.dispose();
+    agreedActionsController.dispose();
   }
 
   @override
@@ -130,380 +226,398 @@ class ConsultationDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final fc = candidate.fcResult;
     final kb = ref.watch(knowledgeBaseProvider).value;
+    final allConsultations =
+        ref.watch(consultationRecordsProvider).value ?? const [];
+    final studentConsultations = allConsultations
+        .where((c) => c.respondentId == candidate.respondentId)
+        .toList()
+      ..sort((a, b) => a.consultationDate.compareTo(b.consultationDate));
+
+    final consultationStatusLabel = studentConsultations.isEmpty
+        ? 'Belum Ditindaklanjuti'
+        : studentConsultations.last.followUpStatus.label;
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Detail Inferensi Forward Chaining'),
+        title: const Text('Detail Pendampingan Mahasiswa'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 840),
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // Seksi 1 — Profil Mahasiswa
+              StudentProfileHeader(candidate: candidate),
+              const SizedBox(height: 12),
+
+              // Seksi 2 — Ringkasan Indikator Akademik
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      Text(
+                        'Ringkasan Indikator Akademik',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      IndicatorMetricCard(
+                        icon: Icons.school_outlined,
+                        title: 'Indeks Prestasi Kumulatif (IPK)',
+                        valueText: AppFormatters.formatGpa(candidate.gpa),
+                        contextText: 'Skala 0.00 – 4.00',
+                        progress: candidate.gpa != null
+                            ? (candidate.gpa! / 4.0).clamp(0.0, 1.0)
+                            : null,
+                        statusLabel: candidate.gpa == null
+                            ? 'Belum Ada'
+                            : candidate.gpa! < 2.75
+                                ? 'Perlu Perhatian'
+                                : candidate.gpa! <= 3.50
+                                    ? 'Cukup / Baik'
+                                    : 'Tinggi',
+                        statusColor: candidate.gpa == null
+                            ? Colors.grey
+                            : candidate.gpa! < 2.75
+                                ? AppTheme.primaryColor
+                                : candidate.gpa! <= 3.50
+                                    ? AppTheme.secondaryColor
+                                    : const Color(0xFF15803D),
+                      ),
+                      const SizedBox(height: 14),
+                      IndicatorMetricCard(
+                        icon: Icons.event_available_outlined,
+                        title:
+                            'Kehadiran (${candidate.completedSemesters}/4 Semester)',
+                        valueText: AppFormatters.formatAttendance(
+                          candidate.attendanceAverage,
+                        ),
+                        contextText: 'Syarat minimal umum 75%',
+                        progress: candidate.attendanceAverage != null
+                            ? (candidate.attendanceAverage! / 100.0)
+                                .clamp(0.0, 1.0)
+                            : null,
+                        statusLabel: candidate.attendanceAverage == null
+                            ? 'Belum Lengkap'
+                            : candidate.attendanceAverage! < 75.0
+                                ? 'Di Bawah Standar'
+                                : 'Memenuhi Standar',
+                        statusColor: candidate.attendanceAverage == null
+                            ? Colors.grey
+                            : candidate.attendanceAverage! < 75.0
+                                ? AppTheme.primaryColor
+                                : const Color(0xFF15803D),
+                      ),
+                      const SizedBox(height: 14),
+                      IndicatorMetricCard(
+                        icon: Icons.psychology_outlined,
+                        title: 'Academic Self-Efficacy (TIASS)',
+                        valueText: AppFormatters.formatSelfEfficacy(
+                          candidate.selfEfficacyScore,
+                        ),
+                        contextText: 'Skala Likert 1.00 – 4.00',
+                        progress: candidate.selfEfficacyScore != null
+                            ? ((candidate.selfEfficacyScore! - 1.0) / 3.0)
+                                .clamp(0.0, 1.0)
+                            : null,
+                        statusLabel: candidate.selfEfficacyScore == null
+                            ? 'Belum Lengkap'
+                            : candidate.selfEfficacyScore! < 2.50
+                                ? 'Rendah'
+                                : candidate.selfEfficacyScore! < 3.25
+                                    ? 'Sedang'
+                                    : 'Tinggi',
+                        statusColor: candidate.selfEfficacyScore == null
+                            ? Colors.grey
+                            : candidate.selfEfficacyScore! < 2.50
+                                ? AppTheme.primaryColor
+                                : candidate.selfEfficacyScore! < 3.25
+                                    ? AppTheme.secondaryColor
+                                    : const Color(0xFF15803D),
+                      ),
+                      if (candidate.dimensionScores.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        ExpansionTile(
+                          tilePadding: EdgeInsets.zero,
+                          title: Text(
+                            'Rincian 4 Dimensi TIASS (Informasi Pendukung)',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'Hanya skor total Self-Efficacy yang masuk ke aturan inferensi.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
                           children: [
-                            Text(
-                              candidate.fullName,
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
+                            for (final entry
+                                in candidate.dimensionScores.entries)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        entry.key,
+                                        style: theme.textTheme.bodySmall,
+                                      ),
+                                    ),
+                                    Text(
+                                      entry.value.toStringAsFixed(2),
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${candidate.nim} • ${candidate.respondentCode}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
-                            Text(
-                              '${candidate.studyProgramName} (${candidate.concentrationName}) • Angkatan ${candidate.cohortYear}',
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant,
-                              ),
-                            ),
                           ],
                         ),
-                      ),
-                      StatusBadge(
-                        label: candidate.effectiveStatus.label,
-                        color: candidate.isEligible
-                            ? Colors.green.shade700
-                            : AppTheme.secondaryColor,
-                      ),
+                      ],
                     ],
                   ),
-                  const Divider(height: 24),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _InputBox(
-                          label: 'IPK',
-                          value: AppFormatters.formatGpa(candidate.gpa),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _InputBox(
-                          label: 'Kehadiran (${candidate.completedSemesters}/4)',
-                          value: AppFormatters.formatAttendance(
-                            candidate.attendanceAverage,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: _InputBox(
-                          label: 'Self-Efficacy',
-                          value: AppFormatters.formatSelfEfficacy(
-                            candidate.selfEfficacyScore,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (candidate.dimensionScores.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Text(
-                      'Informasi Pendukung — Rata-rata 4 Dimensi TIASS:',
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    for (final entry in candidate.dimensionScores.entries)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                entry.key,
-                                style: theme.textTheme.bodySmall,
-                              ),
-                            ),
-                            Text(
-                              entry.value.toStringAsFixed(2),
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (!candidate.isEligible)
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Data Belum Memenuhi Syarat Inferensi',
-                      style: TextStyle(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 8),
-                    for (final issue in candidate.eligibilityIssues)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 4),
-                        child: Text('• $issue'),
-                      ),
-                  ],
                 ),
               ),
-            )
-          else if (fc != null) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '1. Fakta Awal (Working Memory Awal)',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
+              const SizedBox(height: 12),
+
+              if (!candidate.isEligible)
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const StatusBadge(
+                          label: 'Data Belum Memenuhi Syarat Analisis',
+                          color: AppTheme.secondaryColor,
+                          icon: Icons.warning_amber_rounded,
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'Analisis rekomendasi belum dapat dijalankan karena:',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                        const SizedBox(height: 8),
+                        for (final issue in candidate.eligibilityIssues)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('• $issue'),
+                          ),
+                      ],
+                    ),
+                  ),
+                )
+              else if (fc != null) ...[
+                // Seksi 3 — Kesimpulan Sistem Pakar
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Kesimpulan Sistem Pakar',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          RecommendationPresentationHelper
+                              .buildConditionSummary(fc),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Seksi 4 — Rekomendasi Pendampingan Akademik (Prioritas Utama)
+                Text(
+                  'Rekomendasi Pendampingan Akademik',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (fc.recommendations.isEmpty)
+                  const Card(
+                    child: Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Text(
+                        'Data lengkap, namun belum ada aturan pada basis pengetahuan yang cocok dengan kombinasi kondisi ini. Lakukan konsultasi langsung bersama Dosen PA.',
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    for (final code in fc.initialFacts)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  )
+                else
+                  for (var i = 0; i < fc.recommendations.length; i++)
+                    RecommendationCard(
+                      resolved: fc.recommendations[i],
+                      priorityRank: i + 1,
+                      isPrimary: i == 0,
+                      showAdvisorSteps: true,
+                      showRuleTrace: true,
+                    ),
+
+                const SizedBox(height: 8),
+
+                // Seksi 5 — Tindak Lanjut Dosen PA
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Icon(
-                              Icons.label_important_outline,
-                              size: 18,
-                              color: AppTheme.primaryColor,
+                            Text(
+                              'Tindak Lanjut Konsultasi PA',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
+                            StatusBadge(
+                              label: consultationStatusLabel,
+                              color: studentConsultations.isEmpty
+                                  ? AppTheme.secondaryColor
+                                  : const Color(0xFF15803D),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (studentConsultations.isEmpty)
+                          Text(
+                            'Belum ada catatan konsultasi nyata untuk mahasiswa ini. Status konsultasi terpisah dari status analisis otomatis.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          )
+                        else
+                          for (final rec in studentConsultations)
+                            Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color:
+                                      theme.dividerColor.withValues(alpha: 0.35),
+                                ),
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
-                                    code,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
-                                    ),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        '${AppFormatters.formatDateTime(rec.consultationDate)} • ${rec.advisorName}',
+                                        style:
+                                            theme.textTheme.bodySmall?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                      StatusBadge(
+                                        label: rec.followUpStatus.label,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                    ],
                                   ),
-                                  if (kb?.findFact(code) != null)
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    rec.notes,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  if (rec.agreedActions.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
                                     Text(
-                                      kb!.findFact(code)!.description,
-                                      style: theme.textTheme.bodySmall,
+                                      'Kesepakatan: ${rec.agreedActions}',
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color: theme.colorScheme.primary,
+                                      ),
                                     ),
+                                  ],
+                                  if (rec.nextConsultationDate != null) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Jadwal berikutnya: ${AppFormatters.formatDateTime(rec.nextConsultationDate!)}',
+                                      style:
+                                          theme.textTheme.bodySmall?.copyWith(
+                                        color:
+                                            theme.colorScheme.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
                                 ],
+                              ),
+                            ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: () => _saveAnalysis(context, ref),
+                                icon: const Icon(Icons.save_outlined),
+                                label: const Text('Simpan Analisis'),
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: FilledButton.icon(
+                                onPressed: () =>
+                                    _openConsultationDialog(context, ref),
+                                icon: const Icon(Icons.note_add_outlined),
+                                label: const Text('Catat Konsultasi PA'),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '2. Alur Penalaran Forward Chaining (Iterasi)',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                      ],
                     ),
-                    const SizedBox(height: 8),
-                    if (fc.iterations.isEmpty)
-                      const Text('Tidak ada aturan yang terpicu.')
-                    else
-                      for (final step in fc.iterations)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(
-                              color: theme.dividerColor.withValues(alpha: 0.4),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Iterasi ${step.iterationNumber} — ${step.firedRuleCode}: ${step.firedRuleName}',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'IF: ${step.matchedConditions.join(" AND ")}',
-                                style: theme.textTheme.bodySmall,
-                              ),
-                              Text(
-                                'THEN (Fakta Baru): ${step.producedFacts.isEmpty ? "(sudah ada)" : step.producedFacts.join(", ")}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: AppTheme.primaryColor,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                'Working Memory: ${step.workingMemorySnapshot.join(", ")}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '3. Rekomendasi Pendampingan Akademik',
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    if (fc.recommendations.isEmpty)
-                      const Text(
-                        'Status: no_matching_rule — Belum ada aturan yang menghasilkan rekomendasi untuk kombinasi fakta ini.',
-                      )
-                    else
-                      for (final resolved in fc.recommendations)
-                        Container(
-                          margin: const EdgeInsets.only(bottom: 10),
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(12),
-                            color: AppTheme.primaryColor.withValues(alpha: 0.05),
-                            border: Border.all(
-                              color: AppTheme.primaryColor.withValues(alpha: 0.25),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                resolved.recommendation.title,
-                                style: theme.textTheme.titleSmall?.copyWith(
-                                  fontWeight: FontWeight.bold,
-                                  color: AppTheme.primaryColor,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(resolved.recommendation.description),
-                              const SizedBox(height: 6),
-                              Text(
-                                'Dipicu oleh aturan: ${resolved.triggeredByRuleCodes.join(", ")}',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 6),
-                              for (final step
-                                  in resolved.recommendation.actionSteps)
-                                Padding(
-                                  padding: const EdgeInsets.only(bottom: 2),
-                                  child: Text(
-                                    '• $step',
-                                    style: theme.textTheme.bodySmall,
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: () => _saveAnalysis(context, ref),
-                    icon: const Icon(Icons.save_outlined),
-                    label: const Text('Simpan Analisis'),
                   ),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () => _openConsultationDialog(context, ref),
-                    icon: const Icon(Icons.note_add_outlined),
-                    label: const Text('Catat Konsultasi PA'),
+                const SizedBox(height: 12),
+
+                // Seksi 6 — Penjelasan Teknis Forward Chaining (Expandable)
+                Card(
+                  child: ExpansionTile(
+                    leading: Icon(
+                      Icons.account_tree_outlined,
+                      color: theme.colorScheme.primary,
+                    ),
+                    title: const Text(
+                      'Jejak Penalaran Teknis (Forward Chaining)',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                    subtitle: Text(
+                      '${fc.initialFacts.length} fakta awal • ${fc.iterations.length} iterasi aturan • KB ${fc.kbVersion}',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                    children: [
+                      const Divider(),
+                      const SizedBox(height: 8),
+                      InferenceTimeline(result: fc, knowledgeBase: kb),
+                    ],
                   ),
                 ),
               ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class _InputBox extends StatelessWidget {
-  const _InputBox({required this.label, required this.value});
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppTheme.primaryColor.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.primaryColor,
-            ),
+            ],
           ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
-          ),
-        ],
+        ),
       ),
     );
   }

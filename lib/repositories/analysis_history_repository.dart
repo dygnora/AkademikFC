@@ -111,18 +111,25 @@ class AnalysisHistoryRepository {
     required String advisorName,
     required String notes,
     required ConsultationFollowUpStatus followUpStatus,
+    DateTime? consultationDate,
+    String agreedActions = '',
+    DateTime? nextConsultationDate,
     String? analysisId,
   }) async {
+    final effectiveDate = consultationDate ?? DateTime.now();
+    final trimmedActions = agreedActions.trim();
     final record = ConsultationRecord(
       id: 'cons_${candidate.respondentId}_${DateTime.now().millisecondsSinceEpoch}',
       analysisId: analysisId,
       respondentId: candidate.respondentId,
       studentName: candidate.fullName,
       nim: candidate.nim,
-      advisorName: advisorName,
-      consultationDate: DateTime.now(),
+      advisorName: advisorName.trim().isEmpty ? 'Dosen PA' : advisorName.trim(),
+      consultationDate: effectiveDate,
       notes: notes.trim(),
       followUpStatus: followUpStatus,
+      agreedActions: trimmedActions,
+      nextConsultationDate: nextConsultationDate,
     );
 
     final current = await fetchConsultations();

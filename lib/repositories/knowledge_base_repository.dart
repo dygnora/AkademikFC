@@ -130,11 +130,12 @@ class KnowledgeBaseRepository {
         version: kbVersion,
         isSimulationMode: hasDraft,
         validationNote: hasDraft
-            ? 'DRAFT / SIMULATION ONLY — Sebagian aturan belum berstatus VALIDATED oleh Dosen PA / Pakar.'
+            ? 'Sebagian aturan berstatus DRAFT (belum divalidasi penuh oleh Dosen PA / Pakar).'
             : 'Knowledge Base tervalidasi pakar.',
         facts: List.unmodifiable(facts),
         rules: List.unmodifiable(rules),
         recommendations: List.unmodifiable(recommendations),
+        source: KnowledgeBaseSource.supabase,
       );
     } catch (_) {
       return DefaultKnowledgeBase.simulationDraft;

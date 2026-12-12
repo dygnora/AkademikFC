@@ -139,6 +139,15 @@ class AcademicInput {
   final double selfEfficacy;
 }
 
+enum KnowledgeBaseSource {
+  localFallback('local_fallback', 'Fallback Lokal (DefaultKnowledgeBase)'),
+  supabase('supabase', 'Database Supabase');
+
+  const KnowledgeBaseSource(this.dbValue, this.label);
+  final String dbValue;
+  final String label;
+}
+
 class KnowledgeBase {
   const KnowledgeBase({
     required this.version,
@@ -147,6 +156,7 @@ class KnowledgeBase {
     required this.facts,
     required this.rules,
     required this.recommendations,
+    this.source = KnowledgeBaseSource.localFallback,
   });
 
   final String version;
@@ -155,6 +165,7 @@ class KnowledgeBase {
   final List<Fact> facts;
   final List<ExpertRule> rules;
   final List<Recommendation> recommendations;
+  final KnowledgeBaseSource source;
 
   Fact? findFact(String code) {
     for (final fact in facts) {
