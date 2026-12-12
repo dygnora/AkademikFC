@@ -36,18 +36,18 @@ class ConsultationQuestionCatalog {
   static const List<ConsultationQuestion> questions = [
     ConsultationQuestion(
       id: 'Q1',
-      topic: 'Beban Studi & Mata Kuliah',
+      topic: 'Tingkat Kesulitan Mata Kuliah',
       prompt:
-          'Apakah mahasiswa merasa beban SKS atau tingkat kesulitan mata kuliah semester berjalan menjadi kendala utama studi?',
+          'Apakah mahasiswa merasa tingkat kesulitan atau kepadatan materi mata kuliah pada paket semester berjalan menjadi kendala utama studi?',
       options: [
         ConsultationOption(
           code: 'Q1_YA',
-          label: 'Ya, menjadi kendala utama',
+          label: 'Ya, ada mata kuliah yang menjadi kendala utama',
           factCode: 'KONSULTASI_KENDALA_BEBAN_SKS',
         ),
         ConsultationOption(
           code: 'Q1_TIDAK',
-          label: 'Tidak, beban studi masih terkendali',
+          label: 'Tidak, materi mata kuliah masih dapat diikuti',
           factCode: 'KONSULTASI_BEBAN_SKS_TERKENDALI',
         ),
         ConsultationOption(

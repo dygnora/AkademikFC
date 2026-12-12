@@ -344,10 +344,10 @@ class DefaultKnowledgeBase {
         title: 'Evaluasi Kinerja & Rencana Studi',
         category: 'Evaluasi Akademik',
         description:
-            'IPK berada di bawah 2.75 sehingga mahasiswa disarankan meninjau ulang beban SKS dan strategi penyelesaian mata kuliah bersama Dosen PA.',
+            'IPK berada di bawah 2.75 sehingga mahasiswa disarankan meninjau ulang capaian mata kuliah dan strategi penyelesaian studi bersama Dosen PA.',
         actionSteps: [
-          'Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat.',
-          'Sesuaikan pengambilan jumlah SKS pada semester berjalan.',
+          'Review transkrip nilai semester 1–4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.',
+          'Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.',
           'Susun target capaian IPK realistis bersama Dosen PA.',
         ],
         triggerFactCode: 'GOAL_EVALUASI_AKADEMIK',
@@ -424,16 +424,16 @@ class DefaultKnowledgeBase {
       ...simulationDraft.facts,
       const Fact(
         code: 'KONSULTASI_KENDALA_BEBAN_SKS',
-        name: 'Kendala Beban SKS / Kesulitan Mata Kuliah',
+        name: 'Kendala Kesulitan Mata Kuliah Paket',
         description:
-            'Mahasiswa menyampaikan beban SKS atau tingkat kesulitan mata kuliah menjadi kendala utama.',
+            'Mahasiswa menyampaikan tingkat kesulitan atau kepadatan materi mata kuliah pada paket semester menjadi kendala utama.',
         type: FactType.initial,
         sourceVariable: 'consultation',
       ),
       const Fact(
         code: 'KONSULTASI_BEBAN_SKS_TERKENDALI',
-        name: 'Beban SKS Terkendali',
-        description: 'Beban SKS dan mata kuliah berjalan dinilai terkendali.',
+        name: 'Materi Mata Kuliah Terkendali',
+        description: 'Materi mata kuliah pada paket semester berjalan dinilai dapat diikuti.',
         type: FactType.initial,
         sourceVariable: 'consultation',
       ),
@@ -500,8 +500,8 @@ class DefaultKnowledgeBase {
       ),
       const Fact(
         code: 'GOAL_PENYESUAIAN_BEBAN_SKS',
-        name: 'Goal: Peninjauan & Penyesuaian Beban SKS',
-        description: 'Rekomendasi peninjauan beban SKS bersama Dosen PA.',
+        name: 'Goal: Pemetaan & Pendampingan Mata Kuliah Sulit',
+        description: 'Rekomendasi pemetaan mata kuliah sulit dalam paket semester bersama Dosen PA.',
         type: FactType.goal,
       ),
       const Fact(
@@ -534,9 +534,9 @@ class DefaultKnowledgeBase {
       ...simulationDraft.rules,
       const ExpertRule(
         code: 'R17',
-        name: 'Rekomendasi Penyesuaian Beban SKS',
+        name: 'Rekomendasi Pendampingan Mata Kuliah Sulit',
         description:
-            'Jika IPK perlu perhatian dan beban SKS menjadi kendala utama dalam konsultasi, rekomendasikan peninjauan beban SKS.',
+            'Jika IPK perlu perhatian dan kesulitan mata kuliah paket menjadi kendala utama dalam konsultasi, rekomendasikan pemetaan dan pendampingan mata kuliah sulit.',
         conditions: ['IPK_PERLU_PERHATIAN', 'KONSULTASI_KENDALA_BEBAN_SKS'],
         conclusions: ['GOAL_PENYESUAIAN_BEBAN_SKS'],
         priorityOrder: 170,
@@ -591,13 +591,13 @@ class DefaultKnowledgeBase {
       ...simulationDraft.recommendations,
       const Recommendation(
         code: 'REC_PENYESUAIAN_BEBAN_SKS',
-        title: 'Peninjauan & Penyesuaian Beban SKS',
-        category: 'Perencanaan SKS',
+        title: 'Pemetaan & Pendampingan Mata Kuliah Sulit',
+        category: 'Pendampingan Mata Kuliah',
         description:
-            'Hasil konsultasi menunjukkan beban SKS atau tingkat kesulitan mata kuliah menjadi kendala pada IPK yang perlu perhatian.',
+            'Hasil konsultasi menunjukkan tingkat kesulitan atau kepadatan materi mata kuliah dalam paket semester menjadi kendala pada IPK yang perlu perhatian.',
         actionSteps: [
-          'Evaluasi jumlah SKS yang diambil dan identifikasi mata kuliah dengan tingkat kesulitan tinggi.',
-          'Pertimbangkan penyesuaian atau pengurangan beban SKS pada KRS semester berikutnya.',
+          'Identifikasi mata kuliah dengan tingkat kesulitan tinggi pada paket semester berjalan.',
+          'Arahkan mahasiswa mengikuti asistensi, tutor sebaya, atau diskusi tambahan khusus pada mata kuliah prioritas tersebut.',
         ],
         triggerFactCode: 'GOAL_PENYESUAIAN_BEBAN_SKS',
         priorityOrder: 25,

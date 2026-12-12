@@ -122,11 +122,11 @@ class RecommendationPresentationHelper {
       case 'REC_EVALUASI_AKADEMIK':
         return RecommendationGuidance(
           whyAppears:
-              'Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan rencana studi dan beban SKS.',
+              'Muncul karena capaian IPK berada di bawah 2,75 sehingga diperlukan peninjauan capaian mata kuliah dan strategi perbaikan nilai.',
           advisorSteps: rec.actionSteps,
           studentSteps: const [
-            'Periksa kembali transkrip nilai semester 1–4 dan catat mata kuliah yang perlu diperbaiki.',
-            'Diskusikan rencana pengambilan SKS semester berikutnya bersama Dosen PA.',
+            'Periksa kembali transkrip nilai semester 1–4 dan catat mata kuliah dalam paket yang perlu diperbaiki.',
+            'Diskusikan prioritas perbaikan atau pengulangan nilai bersama Dosen PA.',
           ],
         );
       case 'REC_PEMANTAUAN_KEHADIRAN':
@@ -172,11 +172,11 @@ class RecommendationPresentationHelper {
       case 'REC_PENYESUAIAN_BEBAN_SKS':
         return RecommendationGuidance(
           whyAppears:
-              'Muncul karena IPK perlu perhatian (< 2,75) dan dalam konsultasi teridentifikasi bahwa beban SKS atau kesulitan mata kuliah menjadi kendala utama.',
+              'Muncul karena IPK perlu perhatian (< 2,75) dan dalam konsultasi teridentifikasi bahwa tingkat kesulitan materi mata kuliah pada paket semester menjadi kendala utama.',
           advisorSteps: rec.actionSteps,
           studentSteps: const [
-            'Catat mata kuliah yang terasa paling berat beserta bobot SKS-nya sebelum pengisian KRS.',
-            'Diskusikan prioritas pengambilan SKS semester depan bersama Dosen PA.',
+            'Catat mata kuliah dalam paket semester berjalan yang terasa paling sulit.',
+            'Fokuskan waktu belajar dan ikuti asistensi atau diskusi tambahan pada mata kuliah prioritas tersebut.',
           ],
         );
       case 'REC_PENYUSUNAN_RENCANA_STUDI':

@@ -38,14 +38,17 @@ void main() {
       nim: '123456',
       advisorName: 'Dr. Andi',
       consultationDate: now,
-      notes: 'Diskusi beban SKS',
+      notes: 'Diskusi mata kuliah sulit',
       followUpStatus: ConsultationFollowUpStatus.inProgress,
-      agreedActions: 'Mengurangi SKS semester depan',
+      agreedActions: 'Mengikuti asistensi mata kuliah prioritas',
       nextConsultationDate: next,
     );
 
     final restored = ConsultationRecord.fromJson(record.toJson());
-    expect(restored.agreedActions, 'Mengurangi SKS semester depan');
+    expect(
+      restored.agreedActions,
+      'Mengikuti asistensi mata kuliah prioritas',
+    );
     expect(restored.nextConsultationDate, next);
     expect(restored.followUpStatus, ConsultationFollowUpStatus.inProgress);
   });

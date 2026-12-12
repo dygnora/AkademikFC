@@ -208,8 +208,8 @@ VALUES
     'REC_EVALUASI_AKADEMIK',
     'Evaluasi Kinerja & Rencana Studi',
     'Evaluasi Akademik',
-    'IPK berada di bawah 2.75 sehingga mahasiswa disarankan meninjau ulang beban SKS dan strategi penyelesaian mata kuliah bersama Dosen PA.',
-    '["Review transkrip nilai semester 1-4 untuk memetakan mata kuliah yang perlu diulang atau diperkuat.", "Sesuaikan pengambilan jumlah SKS pada semester berjalan.", "Susun target capaian IPK realistis bersama Dosen PA."]'::jsonb,
+    'IPK berada di bawah 2.75 sehingga mahasiswa disarankan meninjau ulang capaian mata kuliah dan strategi penyelesaian studi bersama Dosen PA.',
+    '["Review transkrip nilai semester 1-4 untuk memetakan mata kuliah yang perlu diperkuat atau diulang.", "Prioritaskan pendampingan pada mata kuliah inti atau prasyarat dalam paket semester berjalan.", "Susun target capaian IPK realistis bersama Dosen PA."]'::jsonb,
     (SELECT id FROM public.fc_facts WHERE fact_code = 'GOAL_EVALUASI_AKADEMIK'),
     20
   ),
