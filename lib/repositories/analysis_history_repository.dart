@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../domain/expert_system/recommendation_presentation.dart';
 import '../models/analysis_history_item.dart';
 import '../models/consultation_record.dart';
 import '../models/respondent_fc_candidate.dart';
@@ -36,6 +37,36 @@ class AnalysisHistoryRepository {
     RespondentFcCandidate candidate,
   ) async {
     final fc = candidate.fcResult;
+    final recDetails = fc == null
+        ? const <SavedRecommendationSnapshot>[]
+        : fc.recommendations.map((resolved) {
+            final guidance =
+                RecommendationPresentationHelper.guidanceFor(resolved);
+            return SavedRecommendationSnapshot(
+              code: resolved.recommendation.code,
+              title: resolved.recommendation.title,
+              category: resolved.recommendation.category,
+              whyAppears: guidance.whyAppears,
+              advisorSteps: guidance.advisorSteps,
+              studentSteps: guidance.studentSteps,
+              triggeredByRuleCodes: resolved.triggeredByRuleCodes,
+            );
+          }).toList(growable: false);
+
+    final iterSnapshots = fc == null
+        ? const <SavedIterationSnapshot>[]
+        : fc.iterations
+            .map(
+              (it) => SavedIterationSnapshot(
+                iterationNumber: it.iterationNumber,
+                firedRuleCode: it.firedRuleCode,
+                firedRuleName: it.firedRuleName,
+                matchedConditions: it.matchedConditions,
+                producedFacts: it.producedFacts,
+              ),
+            )
+            .toList(growable: false);
+
     final item = AnalysisHistoryItem(
       id: '${candidate.respondentId}_${DateTime.now().millisecondsSinceEpoch}',
       respondentId: candidate.respondentId,
@@ -54,8 +85,16 @@ class AnalysisHistoryRepository {
               .map((r) => r.recommendation.title)
               .toList(growable: false) ??
           const [],
-      kbVersion: fc?.kbVersion ?? 'v1.0-sim',
+      kbVersion: fc?.kbVersion ?? 'v1.0',
       analyzedAt: DateTime.now(),
+      concentrationName: candidate.concentrationName,
+      cohortYear: candidate.cohortYear,
+      classType: candidate.classType.dbValue,
+      conditionSummary: fc != null
+          ? RecommendationPresentationHelper.buildConditionSummary(fc)
+          : null,
+      recommendationDetails: recDetails,
+      iterationsSnapshot: iterSnapshots,
     );
 
     final current = await fetchAnalyses();

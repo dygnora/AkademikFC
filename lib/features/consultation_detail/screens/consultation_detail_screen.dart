@@ -11,6 +11,7 @@ import '../../../repositories/knowledge_base_repository.dart';
 import '../../../services/auth_service.dart';
 import '../../../shared/widgets/indicator_metric_card.dart';
 import '../../../shared/widgets/inference_timeline.dart';
+import '../../../shared/widgets/pdf_export_sheet.dart';
 import '../../../shared/widgets/recommendation_card.dart';
 import '../../../shared/widgets/status_badge.dart';
 import '../../../shared/widgets/student_profile_header.dart';
@@ -227,12 +228,23 @@ class ConsultationDetailScreen extends ConsumerWidget {
     final theme = Theme.of(context);
     final fc = candidate.fcResult;
     final kb = ref.watch(knowledgeBaseProvider).value;
+    final allAnalyses = ref.watch(analysisHistoryProvider).value ?? const [];
+    final studentAnalyses = allAnalyses
+        .where((a) => a.respondentId == candidate.respondentId)
+        .toList()
+      ..sort((a, b) => b.analyzedAt.compareTo(a.analyzedAt));
+
     final allConsultations =
         ref.watch(consultationRecordsProvider).value ?? const [];
     final studentConsultations = allConsultations
         .where((c) => c.respondentId == candidate.respondentId)
         .toList()
       ..sort((a, b) => a.consultationDate.compareTo(b.consultationDate));
+
+    final profile = ref.watch(currentProfileProvider).value;
+    final canExportAny = candidate.isEligible ||
+        studentAnalyses.isNotEmpty ||
+        studentConsultations.isNotEmpty;
 
     final consultationStatusLabel = studentConsultations.isEmpty
         ? 'Belum Ditindaklanjuti'
@@ -241,6 +253,22 @@ class ConsultationDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Detail Pendampingan Mahasiswa'),
+        actions: [
+          if (canExportAny)
+            IconButton(
+              tooltip: 'Export PDF',
+              onPressed: () {
+                showPdfExportSheet(
+                  context: context,
+                  candidate: candidate,
+                  studentAnalyses: studentAnalyses,
+                  studentConsultations: studentConsultations,
+                  createdByName: profile?.fullName ?? 'Dosen PA / Admin',
+                );
+              },
+              icon: const Icon(Icons.picture_as_pdf_outlined),
+            ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -495,8 +523,11 @@ class ConsultationDetailScreen extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        Wrap(
+                          alignment: WrapAlignment.spaceBetween,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 6,
                           children: [
                             Text(
                               'Tindak Lanjut Konsultasi PA',
@@ -536,16 +567,19 @@ class ConsultationDetailScreen extends ConsumerWidget {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Row(
-                                    mainAxisAlignment:
-                                        MainAxisAlignment.spaceBetween,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        '${AppFormatters.formatDateTime(rec.consultationDate)} • ${rec.advisorName}',
-                                        style:
-                                            theme.textTheme.bodySmall?.copyWith(
-                                          fontWeight: FontWeight.bold,
+                                      Expanded(
+                                        child: Text(
+                                          '${AppFormatters.formatDateTime(rec.consultationDate)} • ${rec.advisorName}',
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
                                         ),
                                       ),
+                                      const SizedBox(width: 8),
                                       StatusBadge(
                                         label: rec.followUpStatus.label,
                                         color: theme.colorScheme.primary,
@@ -582,25 +616,50 @@ class ConsultationDetailScreen extends ConsumerWidget {
                               ),
                             ),
                         const SizedBox(height: 12),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                onPressed: () => _saveAnalysis(context, ref),
-                                icon: const Icon(Icons.save_outlined),
-                                label: const Text('Simpan Analisis'),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: FilledButton.icon(
-                                onPressed: () =>
-                                    _openConsultationDialog(context, ref),
-                                icon: const Icon(Icons.note_add_outlined),
-                                label: const Text('Catat Konsultasi PA'),
-                              ),
-                            ),
-                          ],
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            if (constraints.maxWidth < 380) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _saveAnalysis(context, ref),
+                                    icon: const Icon(Icons.save_outlined),
+                                    label: const Text('Simpan Analisis'),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  FilledButton.icon(
+                                    onPressed: () =>
+                                        _openConsultationDialog(context, ref),
+                                    icon: const Icon(Icons.note_add_outlined),
+                                    label: const Text('Catat Konsultasi PA'),
+                                  ),
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () =>
+                                        _saveAnalysis(context, ref),
+                                    icon: const Icon(Icons.save_outlined),
+                                    label: const Text('Simpan Analisis'),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: FilledButton.icon(
+                                    onPressed: () =>
+                                        _openConsultationDialog(context, ref),
+                                    icon: const Icon(Icons.note_add_outlined),
+                                    label: const Text('Catat Konsultasi PA'),
+                                  ),
+                                ),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),

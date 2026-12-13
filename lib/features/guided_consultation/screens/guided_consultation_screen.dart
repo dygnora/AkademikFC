@@ -211,13 +211,16 @@ class _GuidedConsultationScreenState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          'Langkah ${_currentStep + 1} dari ${_stepTitles.length}: ${_stepTitles[_currentStep]}',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: theme.colorScheme.primary,
+                        Expanded(
+                          child: Text(
+                            'Langkah ${_currentStep + 1} dari ${_stepTitles.length}: ${_stepTitles[_currentStep]}',
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           'KB v2.0-guided',
                           style: theme.textTheme.bodySmall?.copyWith(
@@ -412,8 +415,11 @@ class _GuidedConsultationScreenState
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 6,
                     children: [
                       StatusBadge(
                         label: '${q.id} • ${q.topic}',

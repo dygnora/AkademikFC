@@ -245,40 +245,94 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          GridView.count(
-                            crossAxisCount: isWide ? 4 : 2,
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            mainAxisSpacing: 8,
-                            crossAxisSpacing: 8,
-                            childAspectRatio: isWide ? 2.4 : 2.3,
-                            children: [
-                              _StatTile(
-                                label: 'Total Mahasiswa',
-                                value: '${candidates.length}',
-                                color: theme.colorScheme.primary,
-                                icon: Icons.groups_outlined,
-                              ),
-                              _StatTile(
-                                label: 'Siap Analisis',
-                                value: '$eligibleCount',
-                                color: const Color(0xFF15803D),
-                                icon: Icons.check_circle_outline,
-                              ),
-                              _StatTile(
-                                label: 'Belum Lengkap',
-                                value: '$incompleteCount',
-                                color: AppTheme.secondaryColor,
-                                icon: Icons.pending_actions_outlined,
-                              ),
-                              _StatTile(
-                                label: 'Ditindaklanjuti PA',
-                                value: '$followedUpCount',
-                                color: theme.colorScheme.tertiary,
-                                icon: Icons.handshake_outlined,
-                              ),
-                            ],
-                          ),
+                          if (isWide)
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: _StatTile(
+                                    label: 'Total Mahasiswa',
+                                    value: '${candidates.length}',
+                                    color: theme.colorScheme.primary,
+                                    icon: Icons.groups_outlined,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _StatTile(
+                                    label: 'Siap Analisis',
+                                    value: '$eligibleCount',
+                                    color: const Color(0xFF15803D),
+                                    icon: Icons.check_circle_outline,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _StatTile(
+                                    label: 'Belum Lengkap',
+                                    value: '$incompleteCount',
+                                    color: AppTheme.secondaryColor,
+                                    icon: Icons.pending_actions_outlined,
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: _StatTile(
+                                    label: 'Ditindaklanjuti PA',
+                                    value: '$followedUpCount',
+                                    color: theme.colorScheme.tertiary,
+                                    icon: Icons.handshake_outlined,
+                                  ),
+                                ),
+                              ],
+                            )
+                          else
+                            Column(
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _StatTile(
+                                        label: 'Total Mahasiswa',
+                                        value: '${candidates.length}',
+                                        color: theme.colorScheme.primary,
+                                        icon: Icons.groups_outlined,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _StatTile(
+                                        label: 'Siap Analisis',
+                                        value: '$eligibleCount',
+                                        color: const Color(0xFF15803D),
+                                        icon: Icons.check_circle_outline,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: _StatTile(
+                                        label: 'Belum Lengkap',
+                                        value: '$incompleteCount',
+                                        color: AppTheme.secondaryColor,
+                                        icon: Icons.pending_actions_outlined,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Expanded(
+                                      child: _StatTile(
+                                        label: 'Ditindaklanjuti PA',
+                                        value: '$followedUpCount',
+                                        color: theme.colorScheme.tertiary,
+                                        icon: Icons.handshake_outlined,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           const SizedBox(height: 10),
                           MentoringDistributionBar(
                             priorityEvalCount: priorityEvalCount,
@@ -308,7 +362,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                             children: [
                               if (prodiOptions.isNotEmpty)
                                 Expanded(
-                                  flex: 2,
+                                  flex: 3,
                                   child: DropdownButtonFormField<String?>(
                                     initialValue: _selectedProdi,
                                     isExpanded: true,
@@ -341,6 +395,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                                 const SizedBox(width: 8),
                               if (cohortOptions.isNotEmpty)
                                 Expanded(
+                                  flex: 2,
                                   child: DropdownButtonFormField<int?>(
                                     initialValue: _selectedCohort,
                                     isExpanded: true,
@@ -627,30 +682,34 @@ class _CandidateCard extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 8),
-              Row(
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
                 children: [
-                  Expanded(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        StatusBadge(
-                          label: latestConsultation == null
-                              ? 'PA: Belum Ditindaklanjuti'
-                              : 'PA: ${latestConsultation!.followUpStatus.label}',
-                          color: latestConsultation == null
-                              ? theme.colorScheme.onSurfaceVariant
-                              : theme.colorScheme.primary,
-                          icon: latestConsultation == null
-                              ? Icons.schedule_outlined
-                              : Icons.handshake_outlined,
-                        ),
-                      ],
-                    ),
+                  StatusBadge(
+                    label: latestConsultation == null
+                        ? 'PA: Belum Ditindaklanjuti'
+                        : 'PA: ${latestConsultation!.followUpStatus.label}',
+                    color: latestConsultation == null
+                        ? theme.colorScheme.onSurfaceVariant
+                        : theme.colorScheme.primary,
+                    icon: latestConsultation == null
+                        ? Icons.schedule_outlined
+                        : Icons.handshake_outlined,
                   ),
                   if (onStartConsultation != null)
                     TextButton.icon(
                       onPressed: onStartConsultation,
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
                       icon: const Icon(Icons.forum_outlined, size: 16),
                       label: const Text('Mulai Konsultasi'),
                     ),
