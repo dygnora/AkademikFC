@@ -252,7 +252,9 @@ class AcademicDataRepository {
       );
     }
 
-    candidates.sort((a, b) => a.fullName.compareTo(b.fullName));
+    candidates.sort(
+      (a, b) => a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase()),
+    );
     return candidates;
   }
 

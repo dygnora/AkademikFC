@@ -93,6 +93,9 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.16),
                 borderRadius: BorderRadius.circular(8),
+                border: Border.all(
+                  color: Colors.white.withValues(alpha: 0.25),
+                ),
               ),
               child: const Icon(
                 Icons.school_rounded,
@@ -106,6 +109,7 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                 style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
+                  letterSpacing: 0.2,
                   color: Colors.white,
                 ),
                 children: [
@@ -127,30 +131,39 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
               isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
             ),
           ),
-          TextButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const LoginScreen(),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: TextButton.icon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const LoginScreen(),
+                  ),
+                );
+              },
+              style: TextButton.styleFrom(
+                backgroundColor: Colors.white.withValues(alpha: 0.14),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
-              );
-            },
-            icon: const Icon(Icons.login_rounded, color: Colors.white),
-            label: const Text(
-              'Dosen PA',
-              style: TextStyle(color: Colors.white),
+              ),
+              icon: const Icon(Icons.login_rounded, size: 18),
+              label: const Text('Dosen PA'),
             ),
           ),
         ],
       ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 680),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                _HeroBanner(isDark: isDark),
+                const SizedBox(height: 14),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -158,19 +171,19 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Layanan Rekomendasi Pendampingan Akademik',
-                          style: theme.textTheme.titleMedium?.copyWith(
+                          'Cari Data Mahasiswa',
+                          style: theme.textTheme.titleSmall?.copyWith(
                             fontWeight: FontWeight.bold,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         Text(
-                          'Masukkan NIM Anda untuk melihat ringkasan kondisi akademik dan jenis pendampingan yang disarankan bersama Dosen Pembimbing Akademik (PA).',
+                          'Gunakan Nomor Induk Mahasiswa (NIM) yang terdaftar pada sistem AkademikQ.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 14),
                         TextField(
                           controller: _nimController,
                           textInputAction: TextInputAction.search,
@@ -222,50 +235,10 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (_errorMessage != null)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.error_outline,
-                            color: theme.colorScheme.error,
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              _errorMessage!,
-                              style: TextStyle(color: theme.colorScheme.error),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (_hasSearched && !_isLoading && _candidate == null)
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Column(
-                        children: [
-                          Icon(Icons.person_search_outlined, size: 42),
-                          SizedBox(height: 8),
-                          Text(
-                            'Data Mahasiswa Tidak Ditemukan',
-                            style: TextStyle(fontWeight: FontWeight.bold),
-                          ),
-                          SizedBox(height: 4),
-                          Text(
-                            'Pastikan NIM yang Anda masukkan sudah benar dan terdaftar pada sistem.',
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                else if (_candidate != null)
-                  _StudentResultView(candidate: _candidate!),
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: _buildBodySection(theme),
+                ),
               ],
             ),
           ),
@@ -273,10 +246,244 @@ class _StudentLookupScreenState extends ConsumerState<StudentLookupScreen> {
       ),
     );
   }
+
+  Widget _buildBodySection(ThemeData theme) {
+    if (_errorMessage != null) {
+      return Card(
+        key: const ValueKey('error'),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Icon(
+                Icons.error_outline,
+                color: theme.colorScheme.error,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _errorMessage!,
+                  style: TextStyle(color: theme.colorScheme.error),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_hasSearched && !_isLoading && _candidate == null) {
+      return Card(
+        key: const ValueKey('not_found'),
+        child: Padding(
+          padding: const EdgeInsets.all(22),
+          child: Column(
+            children: [
+              Icon(
+                Icons.person_search_outlined,
+                size: 44,
+                color: theme.colorScheme.primary.withValues(alpha: 0.75),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Data Mahasiswa Tidak Ditemukan',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Pastikan NIM yang Anda masukkan sudah benar dan terdaftar pada sistem.',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_candidate != null) {
+      return _StudentResultView(
+        key: ValueKey(_candidate!.nim),
+        candidate: _candidate!,
+      );
+    }
+
+    return const _HowItWorksSection(key: ValueKey('guide'));
+  }
+}
+
+class _HeroBanner extends StatelessWidget {
+  const _HeroBanner({required this.isDark});
+
+  final bool isDark;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: isDark
+              ? const [Color(0xFF7F1D1D), Color(0xFF450A0A)]
+              : const [Color(0xFF991B1B), Color(0xFF7F1D1D)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(11),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.24),
+              ),
+            ),
+            child: const Icon(
+              Icons.psychology_alt_rounded,
+              color: AppTheme.amberHighlight,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Layanan Pendampingan Akademik',
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  'Periksa ringkasan kondisi studi dan rekomendasi bimbingan akademik yang sesuai untuk didiskusikan bersama Dosen PA Anda.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.86),
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HowItWorksSection extends StatelessWidget {
+  const _HowItWorksSection({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Alur Layanan Mahasiswa',
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 12),
+            const _GuideStepRow(
+              number: '1',
+              title: 'Masukkan NIM Anda',
+              subtitle:
+                  'Sistem memeriksa kelengkapan data IPK, kehadiran 4 semester, dan kuesioner Self-Efficacy.',
+            ),
+            const SizedBox(height: 10),
+            const _GuideStepRow(
+              number: '2',
+              title: 'Pahami Ringkasan Kondisi',
+              subtitle:
+                  'Lihat gambaran kondisi akademik Anda secara objektif tanpa istilah teknis.',
+            ),
+            const SizedBox(height: 10),
+            const _GuideStepRow(
+              number: '3',
+              title: 'Ikuti Arahan Pendampingan',
+              subtitle:
+                  'Gunakan rekomendasi sebagai bahan persiapan diskusi bersama Dosen Pembimbing Akademik.',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GuideStepRow extends StatelessWidget {
+  const _GuideStepRow({
+    required this.number,
+    required this.title,
+    required this.subtitle,
+  });
+
+  final String number;
+  final String title;
+  final String subtitle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        CircleAvatar(
+          radius: 12,
+          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.12),
+          child: Text(
+            number,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+              color: theme.colorScheme.primary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _StudentResultView extends StatelessWidget {
-  const _StudentResultView({required this.candidate});
+  const _StudentResultView({super.key, required this.candidate});
 
   final RespondentFcCandidate candidate;
 
@@ -294,20 +501,47 @@ class _StudentResultView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  candidate.fullName,
-                  style: theme.textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor:
+                          theme.colorScheme.primary.withValues(alpha: 0.12),
+                      child: Text(
+                        candidate.fullName.isNotEmpty
+                            ? candidate.fullName.substring(0, 1).toUpperCase()
+                            : 'M',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            candidate.fullName,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'NIM ${candidate.nim} • ${candidate.studyProgramName} • Angkatan ${candidate.cohortYear}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  'NIM ${candidate.nim} • ${candidate.studyProgramName} • Angkatan ${candidate.cohortYear}',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,

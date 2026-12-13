@@ -27,6 +27,14 @@ enum _CandidateFilter {
   final String label;
 }
 
+enum _CandidateSort {
+  interventionPriority('Prioritas Pendampingan'),
+  nameAsc('Nama A–Z');
+
+  const _CandidateSort(this.label);
+  final String label;
+}
+
 /// Primary Academic Advisor (PA) monitoring view inside [MainShellScreen].
 class DashboardView extends ConsumerStatefulWidget {
   const DashboardView({super.key});
@@ -39,6 +47,7 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
   _CandidateFilter _filter = _CandidateFilter.all;
+  _CandidateSort _sort = _CandidateSort.interventionPriority;
   String? _selectedProdi;
   int? _selectedCohort;
 
@@ -90,12 +99,34 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
     return codes.contains('REC_PEMELIHARAAN_PRESTASI');
   }
 
-  List<RespondentFcCandidate> _applyFilters(
+  int _interventionRank(RespondentFcCandidate c) {
+    if (!c.isEligible) return 4;
+    if (_isPriorityEval(c)) return 0;
+    if (_isFocusedSupport(c)) return 1;
+    if (_isMaintenance(c)) return 2;
+    return 3;
+  }
+
+  int _followUpRank(
+    RespondentFcCandidate c,
+    Map<String, ConsultationRecord> latestConsultationByStudent,
+  ) {
+    final rec = latestConsultationByStudent[c.respondentId];
+    if (rec == null) return 0;
+    return switch (rec.followUpStatus) {
+      ConsultationFollowUpStatus.scheduled => 1,
+      ConsultationFollowUpStatus.inProgress => 1,
+      ConsultationFollowUpStatus.completed => 2,
+    };
+  }
+
+  List<RespondentFcCandidate> _applyFiltersAndSort(
     List<RespondentFcCandidate> candidates,
-    Set<String> consultedIds,
+    Map<String, ConsultationRecord> latestConsultationByStudent,
   ) {
     final q = _searchQuery.trim().toLowerCase();
-    return candidates.where((c) {
+    final consultedIds = latestConsultationByStudent.keys.toSet();
+    final result = candidates.where((c) {
       final matchesQuery = q.isEmpty ||
           c.fullName.toLowerCase().contains(q) ||
           c.nim.toLowerCase().contains(q) ||
@@ -116,6 +147,24 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
       };
       return matchesQuery && matchesProdi && matchesCohort && matchesFilter;
     }).toList();
+
+    result.sort((a, b) {
+      switch (_sort) {
+        case _CandidateSort.interventionPriority:
+          final tierCmp = _interventionRank(a).compareTo(_interventionRank(b));
+          if (tierCmp != 0) return tierCmp;
+          if (a.isEligible && b.isEligible) {
+            final followCmp = _followUpRank(a, latestConsultationByStudent)
+                .compareTo(_followUpRank(b, latestConsultationByStudent));
+            if (followCmp != 0) return followCmp;
+          }
+          return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+        case _CandidateSort.nameAsc:
+          return a.fullName.toLowerCase().compareTo(b.fullName.toLowerCase());
+      }
+    });
+
+    return result;
   }
 
   @override
@@ -161,7 +210,8 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
               .toList()
             ..sort((a, b) => b.compareTo(a));
 
-          final filtered = _applyFilters(candidates, consultedIds);
+          final filtered =
+              _applyFiltersAndSort(candidates, latestConsultationByStudent);
           final eligibleCount = candidates.where((c) => c.isEligible).length;
           final incompleteCount = candidates.length - eligibleCount;
           final followedUpCount = candidates
@@ -315,6 +365,26 @@ class _DashboardViewState extends ConsumerState<DashboardView> {
                                   ),
                                 ),
                             ],
+                          ),
+                          const SizedBox(height: 10),
+                          DropdownButtonFormField<_CandidateSort>(
+                            initialValue: _sort,
+                            decoration: const InputDecoration(
+                              labelText: 'Urutkan Daftar',
+                              isDense: true,
+                              prefixIcon: Icon(Icons.sort_rounded),
+                            ),
+                            items: _CandidateSort.values
+                                .map(
+                                  (s) => DropdownMenuItem<_CandidateSort>(
+                                    value: s,
+                                    child: Text(s.label),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _sort = v);
+                            },
                           ),
                           const SizedBox(height: 10),
                           SingleChildScrollView(
